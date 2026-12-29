@@ -45,7 +45,11 @@ export function Elapsed({ job, className }: { job: Pick<Job, "state" | "startedA
   const now = useNow(1000, running);
   if (!job.startedAt) return <span className={className}>—</span>;
   const end = job.completedAt ?? (running ? now : job.updatedAt);
-  return <span className={className}>{formatElapsed(Math.max(0, end - job.startedAt))}</span>;
+  return (
+    <span className={className} dir="ltr">
+      {formatElapsed(Math.max(0, end - job.startedAt))}
+    </span>
+  );
 }
 
 function Duration({ ms }: { ms: number | null }) {
@@ -75,15 +79,15 @@ export function QueueTile({ job, className }: { job: JobItem; className?: string
           <>
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex size-6 items-center justify-center rounded-full bg-ink/65 text-on-ink backdrop-blur-sm">
-                <Play className="ml-px size-3" fill="currentColor" aria-hidden />
+                <Play className="ms-px size-3" fill="currentColor" aria-hidden />
               </span>
             </span>
-            <span className="absolute bottom-1 right-1">
+            <span className="absolute bottom-1 end-1">
               <Duration ms={first.durationMs} />
             </span>
           </>
         )}
-        {media.length > 1 && <span className="absolute left-1 top-1 rounded-[5px] bg-ink/70 px-1 py-px text-[10px] font-semibold leading-4 text-on-ink">{formatNumber(media.length)}</span>}
+        {media.length > 1 && <span className="absolute start-1 top-1 rounded-[5px] bg-ink/70 px-1 py-px text-[10px] font-semibold leading-4 text-on-ink">{formatNumber(media.length)}</span>}
       </span>
     );
   }
@@ -91,9 +95,9 @@ export function QueueTile({ job, className }: { job: JobItem; className?: string
   if (job.kind === "chat" && job.resultText) {
     const line = plainText(job.resultText).replace(/\s+/g, " ").slice(0, 90);
     return (
-      <span className={cx(base, "items-start justify-start bg-surface p-1.5 text-left")} data-tile="chat">
-        <MessageSquare className="absolute right-1 top-1 size-3 text-ink-3" aria-hidden />
-        <span className="line-clamp-3 pr-3 text-[10.5px] leading-[14px] text-ink-2">{line}</span>
+      <span className={cx(base, "items-start justify-start bg-surface p-1.5 text-start")} data-tile="chat">
+        <MessageSquare className="absolute end-1 top-1 size-3 text-ink-3" aria-hidden />
+        <span dir="auto" className="line-clamp-3 pe-3 text-[10.5px] leading-[14px] text-ink-2">{line}</span>
       </span>
     );
   }
@@ -179,7 +183,7 @@ export const QueueRow = memo(function QueueRow({ job: j, account: acc, selected,
       <QueueTile job={j} className={narrow ? "h-[60px] w-[106px]" : "h-[72px] w-[128px]"} />
       {narrow ? (
         <div className="min-w-0 flex-1">
-          <div className="line-clamp-2 text-[0.94rem] leading-5 text-ink">{title}</div>
+          <div dir="auto" className="line-clamp-2 text-[0.94rem] leading-5 text-ink">{title}</div>
           <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-ink-2">
             <Pill tone={JOB_TONE[j.state]}>{jobLabel(j.state)}</Pill>
             <span className="truncate">{who}</span>
@@ -189,8 +193,8 @@ export const QueueRow = memo(function QueueRow({ job: j, account: acc, selected,
         </div>
       ) : (
         <>
-          <div className="min-w-0 pr-4">
-            <div className="line-clamp-2 text-[0.94rem] leading-5 text-ink" title={title}>
+          <div className="min-w-0 pe-4">
+            <div dir="auto" className="line-clamp-2 text-[0.94rem] leading-5 text-ink" title={title}>
               {title}
             </div>
             <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-ink-2">
@@ -209,7 +213,7 @@ export const QueueRow = memo(function QueueRow({ job: j, account: acc, selected,
             <span className="truncate text-sm text-ink-2">{who}</span>
           </span>
           <span className="font-mono text-xs text-ink-2">{formatTime(j.createdAt)}</span>
-          <Elapsed job={j} className="text-right font-mono text-xs text-ink-2" />
+          <Elapsed job={j} className="text-end font-mono text-xs text-ink-2" />
         </>
       )}
     </div>
@@ -279,7 +283,7 @@ export function QuickPreview({ job, account, anchor, onEnter, onLeave }: { job: 
             ) : (
               <img src={thumbUrl(first.id)} alt="" decoding="async" className="size-full object-contain" data-preview="image" />
             )}
-            {media.length > 1 && <span className="absolute left-2 top-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs font-semibold text-on-ink">{t("{n} tệp", { n: formatNumber(media.length) })}</span>}
+            {media.length > 1 && <span className="absolute start-2 top-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs font-semibold text-on-ink">{t("{n} tệp", { n: formatNumber(media.length) })}</span>}
           </div>
         )
       ) : answer ? (
@@ -320,7 +324,7 @@ export function QuickPreview({ job, account, anchor, onEnter, onLeave }: { job: 
         </div>
       )}
       <div className="flex flex-col gap-2 px-4 py-3">
-        <p className="max-h-[96px] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-5 text-ink" data-selectable>
+        <p dir="auto" className="max-h-[96px] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-5 text-ink" data-selectable>
           {rowTitle(job)}
         </p>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-2">
