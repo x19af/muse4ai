@@ -116,7 +116,7 @@ export function buildCaddyfile(i: CaddyConfigInput): string {
   const site = [
     `${i.host} {`,
     ...(tls ? [tls] : []),
-    "\t@api path /v1/* /mcp /oauth/* /.well-known/oauth-*",
+    "\t@api path /v1/* /mcp /oauth/* /.well-known/oauth-* /mobile /mobile/*",
     "\thandle @api {",
     `\t\treverse_proxy 127.0.0.1:${i.apiPort} {`,
     `\t\t\theader_up X-Muse-Ingress ${i.marker}`,

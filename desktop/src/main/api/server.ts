@@ -26,6 +26,7 @@ import { checkHost, isLoopback, isPrivateSource, maskIp, type HostPolicy } from 
 import { ApiError, toProblem } from "../../shared/api/problem";
 import { getLocale, localeFromAcceptLanguage, type Locale } from "../../shared/i18n";
 import { runWithApiLocale } from "./requestLocale";
+import { isMobilePath, MOBILE_HTML, MOBILE_ICON_PNG, MOBILE_MANIFEST } from "./mobilePage";
 
 const headerText = (h: string | string[] | undefined): string | undefined => (Array.isArray(h) ? h.join(",") : h);
 import type { RateLimiter } from "../../shared/api/rateLimit";
@@ -296,6 +297,19 @@ export class ApiServer {
     if (this.d.oauth && isOAuthPath(url.pathname)) {
       c.route = `oauth ${url.pathname}`;
       if (await this.d.oauth.handle(req, res, url, base, c.locale, (r, s, max) => this.readBody(r, s, max, "body_too_large", "Thân yêu cầu quá lớn"))) return;
+    }
+    // واجهة الجوال العربية الخاصة (/mobile): صفحة ثابتة بلا أي بيانات، يقدّمها هذا الخادم من نفس الأصل
+    // حتى تصلها جوالات صاحب الجهاز عبر النفق. لا استثناء أمني هنا: فحص Host وOrigin أعلاه انطبق عليها
+    // كما ينطبق على كل طلب، وOPTIONS ما زال مرفوضًا، ولا تُرسل أي ترويسات CORS، وكل بياناتها تأتي من
+    // /v1 بمفتاح API يتحقق منه المسار العادي أدناه. ليست نقطة API فلا تدخل ROUTES ولا OpenAPI.
+    if (isMobilePath(url.pathname)) {
+      c.route = "mobile";
+      const method = req.method ?? "GET";
+      if (method !== "GET" && method !== "HEAD") {
+        res.setHeader("Allow", "GET, HEAD");
+        throw new ApiError(405, "method_not_allowed", "واجهة الجوال تُقرأ فقط (GET)");
+      }
+      return this.mobile(res, url.pathname, method === "HEAD");
     }
     // Two templates may fit one path (`/v1/employees/import` is also a `{ref}`): the one that takes this method wins.
     const fits = ROUTES.filter((r) => r.match.test(url.pathname));
@@ -739,6 +753,30 @@ export class ApiServer {
 
   private async drain(req: IncomingMessage, max: number): Promise<void> {
     await this.readBody(req, null, max, "body_too_large", "Thân yêu cầu quá lớn");
+  }
+
+  /** Static mobile page + manifest + icon. CSP locks it to this origin: it can only ever talk back to this server. */
+  private mobile(res: ServerResponse, pathname: string, headOnly: boolean): void {
+    this.common(res);
+    res.setHeader("X-Frame-Options", "DENY");
+    if (pathname === "/mobile/icon.png") {
+      res.writeHead(200, { "Content-Type": "image/png", "Content-Length": String(MOBILE_ICON_PNG.length) });
+      res.end(headOnly ? undefined : MOBILE_ICON_PNG);
+      return;
+    }
+    if (pathname === "/mobile/manifest.webmanifest") {
+      const data = Buffer.from(MOBILE_MANIFEST, "utf8");
+      res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8", "Content-Length": String(data.length) });
+      res.end(headOnly ? undefined : data);
+      return;
+    }
+    const data = Buffer.from(MOBILE_HTML, "utf8");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    );
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Length": String(data.length) });
+    res.end(headOnly ? undefined : data);
   }
 
   private common(res: ServerResponse): void {

@@ -91,7 +91,7 @@ describe("R35 — pinned Caddy 2.11.7 and generated configuration (AC-DOM-04c)",
   });
   it("forwards /v1/*, /mcp and the OAuth paths to loopback with the marker, everything else 404, no CORS", () => {
     expect(cfg).toContain("muse.example.com {");
-    expect(cfg).toContain("@api path /v1/* /mcp /oauth/* /.well-known/oauth-*");
+    expect(cfg).toContain("@api path /v1/* /mcp /oauth/* /.well-known/oauth-* /mobile /mobile/*");
     expect(cfg).toContain("reverse_proxy 127.0.0.1:47822");
     expect(cfg).toContain(`header_up X-Muse-Ingress ${"a".repeat(32)}`);
     expect(cfg).toContain("respond 404");
